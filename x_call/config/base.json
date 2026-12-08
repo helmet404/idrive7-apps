@@ -1,0 +1,224 @@
+{
+  "joynr": {
+    "inCar": {
+      "ttl": 12000,
+      "publicationTTL": 12000,
+      "discoveryTimeoutMs": 12000,
+      "validityMs": 3600000,
+      "renewThreshold": 0.8,
+      "domain": {
+        "mapkmlcontent": "com.bmwgroup.appgateway.mapkmlcontent",
+        "diagnosticServiceDomain": "de.bmw.infotainment.telematic.applications",
+        "guidance": "com.bmwgroup.appgateway.guidance",
+        "debuggingDomain": "de.bmw.infotainment.telematic.debugging",
+        "msc": "de.bmw.infotainment.telematic.msc",
+        "xcall": "de.bmw.infotainment.telematic.xcall",
+        "poi": "de.bmw.infotainment.telematic.poi",
+        "privacy": "com.bmwgroup.appgateway.privacysettings",
+        "privacyUsecaseManager": "com.bmwgroup.oa30.privacy_manager.usecasemanager",
+        "privacyUsecaseInstance": "com.bmwgroup.oa30.privacy_manager.usecaseinstance"
+      }
+    },
+    "backend": {
+      "ttl": 60000,
+      "publicationTTL": 60000,
+      "discoveryTimeoutMs": 60000,
+      "domain": {
+        "teleserviceDiagBackendDomain": "ts.diagservice",
+        "teleserviceKeyDataBackendDomain": "ts.rtcservice",
+        "teleservicePDMBackendDomain": "ts.pdmupdater",
+        "teleserviceWLBackendDomain": "ts.wlupdater",
+        "teleserviceUserInteractionBackendDomain": "ts.bcallservice",
+        "teleserviceTsrBackendDomain": "ts.tsrservice",
+        "teleserviceTsbgBackendDomain": "ts.tsbgservice",
+        "teleserviceRSUBackendDomain": "ts.rsurservice",
+        "xcallBackendDomain": "vs.xcs",
+        "acallBackendDomain": "vs.acds",
+        "scallBackendDomain": "ts.scallservice",
+        "messageHandlingBackendDomain": "rcc.msgsvc",
+        "logbook": "inf.tol",
+        "privacySettings": "sec.dpp"
+      }
+    },
+    "provisioning": {
+      "persistency": {
+        "clearPersistency": false,
+        "location": ".joynr",
+        "publications": false,
+        "capabilities": true
+      },
+      "shutdownSettings": {
+        "clearSubscriptionsEnabled": true
+      },
+      "logging": {
+        "appenderClasses": {},
+        "configuration": {
+          "appenders": {
+            "appender": [
+              {
+                "type": "Custom",
+                "name": "CUSTOM",
+                "PatternLayout": {
+                  "pattern": "%m"
+                }
+              }
+            ]
+          },
+          "loggers": {
+            "root": {
+              "level": "debug",
+              "AppenderRef": [
+                {
+                  "ref": "CUSTOM"
+                }
+              ]
+            }
+          }
+        }
+      }
+    }
+  },
+  "rest": {
+    "timeout": {
+      "connect": 5000,
+      "response": 10000
+    },
+    "strictSSL": false
+  },
+  "settings": {
+    "general": {
+      "logVersion": true,
+      "logVersionIntervalMs": 60000,
+      "reportConnectedDriveErrorThreshold": 3,
+      "benchmark": true
+    },
+    "ts_battery_guard": {
+      "acmMinIntervalMs": 0,
+      "vehicleDataMinIntervalMs": 0,
+      "pwfStatus": 1000
+    },
+    "ts_diagnostic_service": {
+      "downloadedPdmContainerName": "downloadedPdmContainer.xml",
+      "downloadedWhitelistName": "downloadedWhitelist.xml",
+      "defaultPdmContainerPath": "../data/WORK_50_MGU_0916_163.xml",
+      "defaultWhitelistPath": "../data/DD_UW_19.xml",
+      "RETRY_FOR_UDS_RESPONSE_CODE": [
+        500,
+        503,
+        901,
+        902,
+        905,
+        906
+      ],
+      "WAIT_RETRY_UDS_MS": 1000,
+      "dummTransferFinishedTimeoutSec": 180,
+      "partialNetworkTimeoutMs": 60000,
+      "vehicleDataMinIntervalMs": {
+        "actualSpeedKmh": 1000,
+        "engineSpeed": 1000,
+        "handBrakeStatus": 0,
+        "parkingBrakeStatus": 0,
+        "pwfStatus": 1000
+      }
+    },
+    "ts_report": {
+      "standardReportInterval": 4320,
+      "standardReportSection": "TSR002",
+      "standardReportImmediateStart": false,
+      "checkInterval": 300000,
+      "vehicleDataMinIntervalMs": 1000
+    },
+    "ts_rsu_report": {
+      "deletePersistentDataAfter": 86400000,
+      "vehicleDataMinIntervalMs": 10000,
+      "acmMinIntervalMs": 0
+    },
+    "x_call": {
+      "secondsToBlockTelephonyDevice": 10,
+      "vehicleDataMinIntervalMs": 10000,
+      "navigationMinIntervalMs": 1000,
+      "acmMinIntervalMs": 0,
+      "voiceMinIntervalMs": 0,
+      "serviceCallTTL": 12000,
+      "diagnosticServiceTTL": 12000,
+      "messageHandlingTTL": 12000,
+      "xcallWaitingForHangupMS": 120000,
+      "xcallWaitingForTerminatingMS": 600000,
+      "xcallWaitingForConfirmationMS": 120000,
+      "mscWaitingForBroadcastMS": 120000,
+      "minMessageDisplayTimeCalling": 1,
+      "minMessageDisplayTimeTransferring": 2000,
+      "minMessageDisplayTimeTerminating": 2000,
+      "maxMessageDisplayTimeEndingCall": 2000
+    },
+    "message_handling": {
+      "vehicleDataMinIntervalMs": 10000,
+      "navigationMinIntervalMs": 1000,
+      "naviMinIntervalMs": 1000
+    },
+    "ts_debugging": {
+      "vehicleDataMinIntervalMs": {
+        "actualSpeedKmh": 1000,
+        "vehicleLanguage": 1000,
+        "gpsPosition": 1000,
+        "pwfStatus": 1000
+      },
+      "acmMinIntervalMs": {
+        "phoneState": 0,
+        "dataConnectionStatus": 0
+      },
+      "appsShowProvOnly": [
+        "ts_diagnostic_service",
+        "ts_logbook",
+        "message_handling"
+      ],
+      "appsTriggerWithLogs": [
+        "ts_battery_guard",
+        "ts_servicecall",
+        "ts_report"
+      ],
+      "appsTriggerNoLogs": [
+        "x_call",
+        "ts_rsu_report"
+      ],
+      "triggerLogCapacity": 5
+    },
+    "ts_logbook": {
+      "vehicleDataMinIntervalMs": {
+        "mileageKm": 0,
+        "pwfStatus": 1000,
+        "currentUser": 0
+      },
+      "pauseDurations": [
+        1,
+        5,
+        10,
+        15,
+        30,
+        45,
+        60,
+        75,
+        90
+      ]
+    },
+    "ts_servicecall": {
+      "vehicleDataMinIntervalMs": {
+        "actualSpeedKmh": 10000,
+        "pwfStatus": 1000,
+        "rangeTankStatus": 10000,
+        "mileageKm": 10000,
+        "cbsMessages": 10000,
+        "checkControlMessages": 10000
+      },
+      "speedMinKmh": 50,
+      "timeMinSeconds": 300
+    },
+    "ts_service_partner": {
+      "destinationMinIntervalMs": 10000,
+      "guidanceMinIntervalMs": 0
+    },
+    "provisioning": {
+      "minIntervalMs": 1000
+    }
+  }
+}

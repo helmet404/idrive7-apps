@@ -1,0 +1,98 @@
+{
+	"schemaVersion": "1.3.0",
+	"application": {
+		"uuid": "d47ed061-902f-4c0d-a648-d3ae6d68576c",
+		"type": "OnlineApp",
+		"name": "x_call",
+		"vendor": "Bertrandt",
+		"version": "2.0.0",
+		"defaultLanguage": "en_GB",
+		"uiDescriptions": [
+			{
+				"applicationFilePath": "./uiDescriptions/ID7/application.xml",
+				"uiDescriptionFilePath": "./uiDescriptions/ID7/uiDescription.json",
+				"hmi": ["ID7"]
+			}
+		],
+		"stringBundleUuid": "303c8885-9474-4510-8658-2545c49f37ca",
+		"resourceBundleUuid": "d75bf88b-dd54-48bc-9565-4924ce50d03a",
+		"variantGroups": [
+				{
+					"stringsPath": "./variantGroups/Common/texts",
+					"resourcesPath": "./variantGroups/Common/images",
+					"hmi": ["ID7"], 
+					"brands": ["BMW"] 
+				}
+		],
+							"entryPoints": [
+								{
+									"name": "xcall",
+									"uuid": "434fa2b6-7a50-4a3c-be96-fe84857e4298",
+									"textId": "SID_RHMI_XCALL_BASICS_BMWASSISTANCE",
+									"icon": "ID7_CID_PU719_App_Icons_140x140_Apps_Assistance_Hero_Icon_V001_S01.png",
+									"insertionStateId": 20974,
+									"insertionFocusId": 28288,
+									"insertionMode": "INSERT_BELOW",
+									"insertionOrder": 0,
+									"insertionPriority": 0,
+									"previewType": "NONE",
+									"bookmarkable": true,
+									"private": true,
+									"appearance": "DEFAULT",
+									"isGroupHeader": false,
+									"insertionGroup": 0
+								},
+								{
+									"name": "xcall_com",
+									"uuid": "429b5038-8601-4008-a447-84f94a966643",
+									"textId": "SID_RHMI_XCALL_BASICS_BMWASSISTANCE",
+									"icon": "Navigation_CallAssistant_Icon_V001_S01.png",
+									"insertionStateId": 20003,
+									"insertionFocusId": 23420,
+									"insertionMode": "INSERT_BELOW",
+									"insertionOrder": 0,
+									"insertionPriority": 0,
+									"previewType": "STATE",
+									"bookmarkable": true,
+									"private": true,
+									"appearance": "DEFAULT",
+									"isGroupHeader": false,
+									"insertionGroup": 0
+								},
+								{
+									"name": "xcall_navi",
+									"uuid": "c5c3301e-040b-4dde-8e2f-690d6ea85e7e",
+									"textId": "SID_RHMI_NAV_SELECTION_CONCIERGESERVICE",
+									"icon": "Navigation_CallAssistant_Icon_V001_S01.png",
+									"insertionStateId": 20014,
+									"insertionFocusId": 28294,
+									"insertionMode": "INSERT_BELOW",
+									"insertionOrder": 0,
+									"insertionPriority": 0,
+									"previewType": "NONE",
+									"bookmarkable": true,
+									"private": true,
+									"appearance": "DEFAULT",
+									"isGroupHeader": false,
+									"insertionGroup": 0
+								},
+								{
+									"name": "msc",
+									"uuid": "16e97ff9-35a7-4e00-887a-b2efa432a684",
+									"textId": "SID_RHMI_SERVICECALLSFALLBACK_SP_TITLE",
+									"icon": "Apps_Servicepartner_BMW_Icon_V001_S01.png",
+									"insertionStateId": 20974,
+									"insertionFocusId": 2,
+									"insertionMode": "INSERT_BELOW",
+									"insertionOrder": 0,
+									"insertionPriority": 0,
+									"previewType": "NONE",
+									"bookmarkable": true,
+									"private": true,
+									"appearance": "DEFAULT",
+									"isGroupHeader": false,
+									"insertionGroup": 0
+								}
+		]
+	}
+}

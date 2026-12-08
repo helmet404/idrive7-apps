@@ -1,0 +1,330 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<application>
+    <container id="1" type="state" widget="LT_State_CallScreen" stateId="20573">
+        <property id="4" value="2"/>
+        <property id="16" value="3  4  5 "/>
+        <layoutGroup id="76" name="ContentPreview">
+            <component id="2" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="77" name="List">
+            <property id="3" value="1"/>
+            <component id="6" type="label" widget="LT_Label_1Row_CallScreen_Headline" focusId="23139">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="7" type="label" widget="LT_Label_1Row_1IconLeft_Small" focusId="23141">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="8" type="label" widget="LT_Label_1Row" focusId="24601">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="9" type="button" widget="LT_Button_1Row_1IconLeft" focusId="23142">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+            <component id="10" type="label" widget="LT_Label_1Row" focusId="23143">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="11" type="label" widget="LT_Label_1Row" focusId="23144">
+                <property id="2" value="0"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="78" name="Titlebar">
+            <component id="12" type="title"/>
+        </layoutGroup>
+        <layoutGroup id="79" name="StateOptions">
+            <component id="3" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="4" type="separator" optionsEntry="true">
+                <property id="2" value="1"/>
+            </component>
+            <component id="5" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+    </container>
+    <container id="13" type="state" widget="LT_State_CallScreen" stateId="20579" history="false">
+        <property id="4" value="14"/>
+        <property id="16" value="15  16  17 "/>
+        <layoutGroup id="80" name="ContentPreview">
+            <component id="14" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="81" name="List">
+            <property id="3" value="1"/>
+            <component id="18" type="button" widget="LT_Button_1Row_1IconLeft" focusId="23198">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+            <component id="19" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24604">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+            <component id="20" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24605">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+            <component id="21" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24606">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+            <component id="22" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24607">
+                <property id="2" value="0"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="82" name="Titlebar">
+            <component id="23" type="title"/>
+        </layoutGroup>
+        <layoutGroup id="83" name="StateOptions">
+            <component id="15" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="16" type="separator" optionsEntry="true">
+                <property id="2" value="1"/>
+            </component>
+            <component id="17" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+    </container>
+    <container id="24" type="popUp" widget="LT_State_PopupSmall" stateId="20829" stackConsumer="false">
+        <layoutGroup id="84" name="List">
+            <property id="3" value="1"/>
+            <component id="25" type="label" widget="LT_Label_3Row_1TextDyn" focusId="24613">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="26" type="button" widget="LT_Button_1Row" focusId="24614">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="85" name="Titlebar">
+            <component id="27" type="title"/>
+        </layoutGroup>
+    </container>
+    <container id="28" type="popUp" widget="LT_State_PopupSmall" stateId="20830" stackConsumer="false">
+        <layoutGroup id="86" name="List">
+            <property id="3" value="1"/>
+            <component id="29" type="label" widget="LT_Label_3Row_1TextDyn" focusId="24615">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="30" type="button" widget="LT_Button_1Row" focusId="24616">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+            <component id="31" type="button" widget="LT_Button_1Row" focusId="24617">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="87" name="Titlebar">
+            <component id="32" type="title"/>
+        </layoutGroup>
+    </container>
+    <container id="33" type="popUp" widget="LT_State_PopupSmall" stateId="20831" stackConsumer="false">
+        <layoutGroup id="88" name="List">
+            <property id="3" value="1"/>
+            <component id="34" type="label" widget="LT_Label_2Row_1TextDyn" focusId="24618">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="35" type="button" widget="LT_Button_1Row" focusId="24619">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+            <component id="36" type="button" widget="LT_Button_1Row" focusId="24620">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="89" name="Titlebar">
+            <component id="37" type="title"/>
+        </layoutGroup>
+    </container>
+    <container id="38" type="overlay" widget="LT_State_Overlay" stateId="20832">
+        <property id="13" value="3000"/>
+        <layoutGroup id="90" name="Table">
+            <component id="39" type="label" focusId="24621"/>
+        </layoutGroup>
+    </container>
+    <container id="40" type="state" widget="LT_State_CallScreen" stateId="20834">
+        <property id="4" value="41"/>
+        <property id="16" value="42  43  44 "/>
+        <layoutGroup id="91" name="ContentPreview">
+            <component id="41" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="92" name="List">
+            <property id="3" value="1"/>
+            <component id="45" type="label" widget="LT_Label_1Row_CallScreen_Headline" focusId="24624">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="46" type="label" widget="LT_Label_1Row_WaitingAnimation" focusId="24625">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="47" type="label" widget="LT_Label_2Row_1TextDyn" focusId="24626">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="48" type="button" widget="LT_Button_1Row" focusId="24627">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="93" name="Titlebar">
+            <component id="49" type="title"/>
+        </layoutGroup>
+        <layoutGroup id="94" name="StateOptions">
+            <component id="42" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="43" type="separator" optionsEntry="true">
+                <property id="2" value="1"/>
+            </component>
+            <component id="44" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+    </container>
+    <container id="50" type="state" widget="LT_State_CallScreen" stateId="20872">
+        <property id="4" value="51"/>
+        <property id="16" value="52  53  54 "/>
+        <layoutGroup id="95" name="ContentPreview">
+            <component id="51" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="96" name="List">
+            <property id="3" value="1"/>
+            <component id="55" type="button" widget="LT_Button_1Row" focusId="24812">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="1"/>
+            </component>
+            <component id="56" type="button" widget="LT_Button_1Row" focusId="24813">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="97" name="Titlebar">
+            <component id="57" type="title"/>
+        </layoutGroup>
+        <layoutGroup id="98" name="StateOptions">
+            <component id="52" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="53" type="separator" optionsEntry="true">
+                <property id="2" value="1"/>
+            </component>
+            <component id="54" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+    </container>
+    <container id="58" type="state" widget="LT_State_CallScreen" stateId="20873">
+        <property id="9" value="50"/>
+        <property id="4" value="59"/>
+        <layoutGroup id="99" name="ContentPreview">
+            <component id="59" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="100" name="List">
+            <property id="3" value="1"/>
+            <component id="60" type="label" widget="LT_Label_2Row_1TextDyn" focusId="24817">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="61" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24818">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="101" name="Titlebar">
+            <component id="62" type="title"/>
+        </layoutGroup>
+    </container>
+    <container id="63" type="state" widget="LT_State_CallScreen" stateId="20874">
+        <property id="9" value="50"/>
+        <property id="4" value="64"/>
+        <layoutGroup id="102" name="ContentPreview">
+            <component id="64" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="103" name="List">
+            <property id="3" value="1"/>
+            <component id="65" type="label" widget="LT_Label_2Row_1TextDyn" focusId="24820">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="66" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24821">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="104" name="Titlebar">
+            <component id="67" type="title"/>
+        </layoutGroup>
+    </container>
+    <container id="68" type="state" widget="LT_State_CallScreen" stateId="20871">
+        <property id="4" value="69"/>
+        <property id="16" value="70  71  72 "/>
+        <layoutGroup id="105" name="ContentPreview">
+            <component id="69" type="preview" widget="LT_PreviewTable_Left_1Graphic_1Text_Bottom"/>
+        </layoutGroup>
+        <layoutGroup id="106" name="List">
+            <property id="3" value="1"/>
+            <component id="73" type="label" widget="LT_Label_2Row_1TextDyn" focusId="24809">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="74" type="button" widget="LT_Button_1Row_1IconLeft" focusId="24810">
+                <property id="2" value="1"/>
+                <property id="3" value="3"/>
+                <property id="1" value="0"/>
+            </component>
+        </layoutGroup>
+        <layoutGroup id="107" name="Titlebar">
+            <component id="75" type="title"/>
+        </layoutGroup>
+        <layoutGroup id="108" name="StateOptions">
+            <component id="70" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+            <component id="71" type="separator" optionsEntry="true">
+                <property id="2" value="1"/>
+            </component>
+            <component id="72" type="label" optionsEntry="true">
+                <property id="2" value="1"/>
+                <property id="3" value="0"/>
+            </component>
+        </layoutGroup>
+    </container>
+</application>

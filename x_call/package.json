@@ -1,0 +1,127 @@
+{
+  "name": "x_call",
+  "version": "4.25.3",
+  "description": "X-Call App",
+  "main": "javascript/xcall.js",
+  "oapAppSettings": {
+    "maxDiskUsage": 26214400,
+    "cpuLimit": 50,
+    "memoryThresholdKB": 153600,
+    "priority": "PRIO_HIGH",
+    "visibility": "FOREGROUND",
+    "latencyClass": "FOREGROUND",
+    "loggingId": "OA10",
+    "userLoginRequired": false,
+    "backgroundPriority": 150,
+    "someipManifest": "manifest.json"
+  },
+  "files": [
+    "config",
+    "rhmiData",
+    "package.json",
+    "permissions.json",
+    "npm-shrinkwrap.json",
+    "javascript",
+    "manifest.json"
+  ],
+  "scripts": {
+    "test": "npm run test:unit",
+    "test:unit": "jest --silent",
+    "test:coverage": "jest --silent --coverage",
+    "test:verbose": "jest",
+    "test:watch": "jest --silent --watch",
+    "test:watch-verbose": "jest --watch",
+    "lint": "npm run lint:src && npm run lint:json",
+    "lint:src": "eslint src/ spec/",
+    "lint:json": "jsonlint -i package.json && jsonlint -i config/base.json",
+    "copy:deps": "cp -a codings node_modules && cp -a personalization node_modules",
+    "ci:build": "npm run copy:deps && npm run lint && npm run ci:gen && npm run test:coverage",
+    "ci:install": "npm install --ignore-scripts",
+    "ci:gen": "npm_package_config_joynr_generator=/opt/nativesysroot/usr/lib/joynr-generator-standalone.jar generate-joynr-sources -c ./interfaces/fidl-files.json -o src-gen/",
+    "src:gen": "./common/scripts/generate-stubs.sh",
+    "clean:package-lock": "clean-package-lock package-lock.json",
+    "toggle-pu": "toggle-pu",
+    "create:review-package": "create-review-package $PWD",
+    "create:review-packages": "toggle-pu 20-07 && npm run create:review-package && toggle-pu 19-07 && npm run create:review-package",
+    "gen:rhmi": "rhmi-gen -s ./rhmi -oap rhmiData; ./scripts/add-history-flag.sh",
+    "cleanup:apps": "./common/scripts/mgu-cleanup.sh",
+    "cleanup:joynr": "./common/scripts/joynr-cleanup.sh",
+    "copy": "./common/scripts/copy.sh",
+    "copy:fast": "./common/scripts/copy-fast.sh",
+    "copy:snapshot": "./common/scripts/copy-snapshot.sh",
+    "lint:staged": "lint-staged",
+    "changelog": "create-changelog",
+    "prepare": "clean-app && npm run lint && npm run gen:bundle",
+    "gen:bundle": "gen-bundle $npm_package_name $npm_package_version $npm_package_main src/xcall.js",
+    "postgen:bundle": "./scripts/add-history-flag.sh",
+    "pack:snapshot": "npm version $npm_package_version-SNAPSHOT-$(date +'%Y%m%d-%H%M%S') --no-git-tag-version && (npm pack || true) && rm -f npm-shrinkwrap.json && npm version $npm_package_version --no-git-tag-version",
+    "publish:snapshot": "npm version $npm_package_version-SNAPSHOT-$(date +'%Y%m%d-%H%M%S') --no-git-tag-version && (npm publish || true) && rm -f npm-shrinkwrap.json && npm version $npm_package_version --no-git-tag-version",
+    "vdt:update-preinstalled": "export BUILD_TYPE=cached && clean-app && (npm run lint && create-preinstalled && vdt-update-preinstalled $npm_package_name $npm_package_version && rm -f npm-shrinkwrap.json || true)",
+    "gen:preinstalled": "export BUILD_TYPE=cached && clean-app && npm run lint && create-preinstalled && rm -f npm-shrinkwrap.json",
+    "lint:manifest": "oap-lint --checkAll --minPu=07/20 --maxPu=03/21 --hwd=MGU18"
+  },
+  "dependencies": {
+    "cstapps-common-data-handler": "^4.1.2",
+    "cstapps-common-joynr-handler": "^4.0.6",
+    "cstapps-common-navi-handler": "^3.3.7",
+    "cstapps-common-nsm-handler": "^3.1.5",
+    "cstapps-common-rhmi-handler": "^3.4.2",
+    "cstapps-common-utils": "^3.0.18",
+    "cstapps-common-vehicledata-handler": "^4.0.8",
+    "oap-sdk": "24.10.2"
+  },
+  "devDependencies": {
+    "cstapps-dev-tools": "^0.2.37",
+    "lint-staged": "^9.0.0",
+    "oap-dev-tools": "^2.5.0",
+    "pre-commit": "^1.2.2",
+    "vdt-deploy-tools": "^4.3.0",
+    "rhmi-gen": "^4.1.0"
+  },
+  "pre-commit": "lint:staged",
+  "engines": {
+    "node": ">=8.7.0"
+  },
+  "keywords": [
+    "node",
+    "BMW",
+    "Online",
+    "ConnectedDrive",
+    "X-Call"
+  ],
+  "author": "BMW | DE-612",
+  "contributors": [
+    "Christian Eichelberger <Christian.Eichelberger@partner.bmw.de>",
+    "Simon Wirth <Simon.SW.Wirth@partner.bmw.de>"
+  ],
+  "publishConfig": {
+    "registry": "https://devnpm.bmwgroup.net"
+  },
+  "jest": {
+    "testEnvironment": "node",
+    "coveragePathIgnorePatterns": [
+      "spec/",
+      "node_modules/",
+      "src-gen/"
+    ],
+    "coverageReporters": [
+      "json",
+      "lcov",
+      "text",
+      "cobertura"
+    ],
+    "collectCoverageFrom": [
+      "src/**/*.js"
+    ],
+    "testResultsProcessor": "./node_modules/jest-junit-reporter",
+    "coverageThreshold": {
+      "global": {
+        "branches": 0,
+        "functions": 0,
+        "lines": 0,
+        "statements": 0
+      }
+    }
+  },
+  "license": "UNLICENSED"
+}
