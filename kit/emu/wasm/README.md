@@ -8,7 +8,7 @@ head unit, at well under a millisecond a frame (the Docker replay with llvmpipe 
 |---|---|
 | `emu_gfx.c` | one app on a 1920 x 720 screen: `handle()` from `src/main.c` without the compositor, the app's surface blitted at its PLACE rect |
 | `emu_lib.js` | the WebGL 2 context (no multisampling: gfx.c anti-aliases by itself) |
-| `build.sh` | Emscripten in Docker (`emscripten/emsdk:6.0.12`) -> `../web/gfx/mgu-gfx-wasm.{js,wasm}` |
+| `build.sh` | Emscripten in Docker or Podman (`emscripten/emsdk:6.0.12`) -> `../web/gfx/mgu-gfx-wasm.{js,wasm}` |
 | `../web/gfx/mgu-gfx.js` | the module to import |
 | `../web/gfx/gfx-test.html` | feeds a stream, compares with `mgu-renderd --replay` |
 
@@ -38,6 +38,11 @@ As on the car:
   again); a move keeps the picture. Native `X_MODE 2` (embed) draws in the HMI box of the default
   config (104,88 1796x632), with or without PLACE; `stats().place` is then the box.
 - A malformed message drops the client (`stats().error`); `reset()` takes the next one.
+- Video (VIDEO, op 19): the page has no `/dev/shm` of the PC's, so `emu.js` reads the app's frame file and
+  feeds its newest frame as an emulator-only message, `0x4d52ee01` (u32 name length, the name after
+  `mgu-video-` padded to 4 bytes, then a one-slot frame file: the 64-byte header and one I420 frame).
+  `emu_gfx.c` writes it to `/dev/shm/mgu-video-<name>` in Emscripten's in-memory file system, and gfx.c
+  reads it there as on the car.
   Resource errors the car sends as E_ERROR (atlas or image refused) are in `stats().errors`.
 - Glyph atlases are shared by every client since the start, as in the daemon: `reset()` keeps them.
   When the shared texture is full (`stats().atlasFull`: an app sent new atlases many times), text

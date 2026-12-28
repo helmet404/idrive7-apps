@@ -154,10 +154,7 @@ class Settings {
         for (const s of this.schema) this.values[s.key] = s.default;
         if (this.memoryOnly) return;
         try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch (e) {}
-        // "aliases": { old value: new value } - a value saved before the setting's values were renamed
-        for (const s of this.schema) {
-            if (s.aliases && Object.prototype.hasOwnProperty.call(s.aliases, this.values[s.key])) this.values[s.key] = s.aliases[this.values[s.key]];
-        }
+        this._alias(this.values);
         // one-time move of saved settings to the new default theme (M Tricolour); later choices are kept
         const th = this.item('theme');
         if (th && this.values._themeV !== 2) {
@@ -177,11 +174,19 @@ class Settings {
         }
         if (changed && fs.existsSync(this.file)) try { Settings.writeWhole(this.file, JSON.stringify(this.values, null, 1)); } catch (e) { /* read-only */ }
     }
+    /** "aliases": { old value: new value } - a value saved before the setting's values were renamed, in values. */
+    _alias(values) {
+        for (const s of this.schema) {
+            if (s.aliases && Object.prototype.hasOwnProperty.call(s.aliases, values[s.key])) values[s.key] = s.aliases[values[s.key]];
+        }
+        return values;
+    }
     get(key) { return this.values[key]; }
     /** Leave memory-only (safe mode, started normally again): the saved settings back. */
     load() {
         this.memoryOnly = false;
         try { Object.assign(this.values, JSON.parse(fs.readFileSync(this.file, 'utf8'))); } catch (e) {}
+        this._alias(this.values);
     }
     /**
      * by: who made the change, for Settings history: 'user' (a settings screen), 'app' (the app itself, e.g. a value
@@ -238,7 +243,7 @@ class Settings {
     /** Back to the settings as they were before history entry i (itself kept, so it can be undone). */
     restore(i) {
         const e = this.history()[i];
-        return e ? this._replace(e.before, 'rollback') : [];
+        return e ? this._replace(this._alias(Object.assign({}, e.before)), 'rollback') : [];
     }
     /** Every setting to its default (the kit's own marks kept). */
     resetDefaults(by) {
@@ -786,6 +791,13 @@ async function runInner(impl) {
         // as FrontCCU.statusRotaryEncoderState, enums as numbers)
         controller: { grab(on) { display.grab(on); }, onInput(fn) { display.onCcu = fn; } },
         /**
+         * video.show(id, path): video id's frames come from path, a /dev/shm/mgu-video-<name> file the app (or a player
+         * it runs) writes (kit/renderd/PROTOCOL.md, "Video"); it must exist by then. Frames draw it with
+         * cv.video(id, x, y, w, h, r). video.drop(id) forgets it. video.ready(): the GPU renderer shows the app's
+         * screen now and can show video (mgu-render/1); without it nothing shows the frames.
+         */
+        video: { show(id, path) { display.video(id, path); }, drop(id) { display.video(id, null); }, ready() { return display.videoReady(); } },
+        /**
          * onTab(fn): fn(i) when page tab i is tapped on the touchscreen (renderer with touch
          * routing), or pressed with the controller after turning onto it. Where the kit runs the
          * screen, fn(i, true) when that tap or press closed a sheet (Settings) over the page.
@@ -798,6 +810,13 @@ async function runInner(impl) {
          * down takes the whole gesture (its moves and its up come to fn, no tap or scroll follows), else the kit has it.
          */
         onTouch(fn) { display.onTouch = fn; },
+        /**
+         * onController(fn): fn({ turn, press, tilt }) for each turn (steps), press or push ('N', 'E', 'S', 'W') of the
+         * iDrive controller on the page, where the kit runs the screen, before the kit acts on it (not over a sheet).
+         * The controller's first message only starts the knob's count: it comes with turn 0.
+         * Returns true to take it (the kit does nothing), or a page target's key to take it and put the controller there.
+         */
+        onController(fn) { display.onController = fn; },
         /**
          * settingsRow({ label, value, open }): a row of the app's own at the very bottom of Settings, where the kit
          * draws them (the GPU renderer); value: text or () => text; open(): a sheet (sheet.js) shown in the settings'
@@ -893,6 +912,8 @@ async function runInner(impl) {
         if (panic.on && cv && typeof cv.roundRect === 'function') kitpages.banner(cv, ctx.theme(), { by: panic.by, resume: () => panic.set(false) });
         return image(name, cv, cell);
     };
+    // (drawn, or gone, at once: a page that draws only on a change would show it with its next one)
+    panic.watch(() => display._layoutChanged());
 
     // a separate SETTINGS state exists only when no menu screen shows the settings itself
     // ("settings": true, as in Doom: kit/tools/build.py builds no SETTINGS state then)

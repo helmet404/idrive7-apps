@@ -8,13 +8,17 @@ const path = require('path');
 const zlib = require('zlib');
 
 const DIR = path.join(__dirname, 'fonts');
+const OWN = path.join(__dirname, '..', 'fonts');       // the app's own fonts/ folder, where it has one
 const families = Object.create(null);
+// the wider atlas of a family (bake_fonts.py): an app that shows texts of the user's own (Movies) has them in its fonts/
+const WIDER = { wide: 1, wide_bold: 1 };
 
 function family(name) {
     if (families[name] !== undefined) return families[name];
     let fam = null;
     try {
-        const j = JSON.parse(fs.readFileSync(path.join(DIR, name + '.json'), 'utf8'));
+        const own = path.join(OWN, name + '.json');
+        const j = JSON.parse(fs.readFileSync(WIDER[name] && fs.existsSync(own) ? own : path.join(DIR, name + '.json'), 'utf8'));
         fam = j.sizes.map((s) => ({
             size: s.size, ascent: s.ascent, descent: s.descent, atlasW: s.atlasW, atlasH: s.atlasH,
             glyphs: s.glyphs, _alpha: s.alpha, alpha: null, family: name, cacheKey: j.cacheKey || '',
@@ -24,10 +28,24 @@ function family(name) {
     return fam;
 }
 
+/** The wider family for a text with letters `name` has not and the wider one has, or null. */
+function wider(name, text) {
+    if (!text || (name !== 'label' && name !== 'bold')) return null;
+    const to = name === 'bold' ? 'wide_bold' : 'wide', big = family(to), usual = big && family(name);
+    if (!usual) return null;
+    for (const ch of text) {
+        const cp = ch.codePointAt(0);
+        if (!usual[0].glyphs[cp] && big[0].glyphs[cp]) return to;
+    }
+    return null;
+}
+
 /** Smallest baked size >= requested (downscaling looks better), else largest. */
 function get(name, size, text) {
+    const wide = wider(name, text);
     // Shared supplemental atlases avoid duplicating glyphs in every numeric size.
-    if (text && /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/.test(text)) name = 'korean';
+    if (wide) name = wide;
+    else if (text && /[\u1100-\u11ff\u3130-\u318f\ua960-\ua97f\uac00-\ud7ff]/.test(text)) name = 'korean';
     else if (text && /[\u3000-\u9fff\uff00-\uffef]/.test(text)) name = 'cjk';
     else if (text && /[\u0400-\u04ff]/.test(text)) name = 'cyrillic';
     const fam = family(name) || family('label');
@@ -85,10 +103,18 @@ function piece(f, cp) {
 /** Whether a family's atlas is there (get() falls back to 'label' for one that isn't). */
 function has(name) { return !!family(name); }
 
+/** Whether text can be written with every letter of it (else some show as '?'). */
+function covers(name, text, size) {
+    const f = get(name, size || 24, text);
+    if (!f) return false;
+    for (const ch of text) if (!f.glyphs[ch.codePointAt(0)]) return false;
+    return true;
+}
+
 function measure(f, s) {
     let w = 0;
     for (const ch of s) { const g = f.glyphs[ch.codePointAt(0)] || f.glyphs[63]; if (g) w += g[6]; }
     return w;
 }
 
-module.exports = { get, has, measure, piece, PIECE_H };
+module.exports = { get, has, covers, measure, piece, PIECE_H };

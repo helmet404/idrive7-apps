@@ -171,6 +171,66 @@ test('ctx.onTouch: a gesture the app takes gets every move and no tap; one it do
     } finally { t.end(); }
 });
 
+test('ctx.onController: true keeps a turn from the kit, a key puts the controller on that target, false leaves it to the kit', async () => {
+    const t = await setup(), c = t.c, d = t.d;
+    try {
+        const seen = [], ran = [];
+        let answer = 'play';
+        d.onController = (e) => { seen.push(e); return answer; };
+        const draw = () => { const r = d.canvas(1600, 520); r.target(100, 100, 80, 60, () => ran.push('back'), 'back'); r.target(200, 100, 80, 60, () => ran.push('play'), 'play'); d.present('MAIN', r, async () => {}); };
+        draw();
+        c.send(X_CCU, ccu(0, 0, 0)); c.send(X_CCU, ccu(1, 0, 0)); await sleep(30);
+        assert.deepStrictEqual(seen.splice(0, 1), [{ turn: 0, press: false, tilt: null }], 'the first message, no step yet');
+        assert.deepStrictEqual(seen, [{ turn: 1, press: false, tilt: null }]);
+        assert.strictEqual(d.focusKey, 'tgt:play', 'a key: the controller on that target');
+        answer = true;
+        c.send(X_CCU, ccu(1, 1, 0)); c.send(X_CCU, ccu(1, 0, 0)); await sleep(30);
+        assert.strictEqual(seen.length, 2, 'the release is no event'); assert.strictEqual(seen[1].press, true);
+        assert.deepStrictEqual(ran, [], 'taken: the target under the controller does not run');
+        answer = false;
+        c.send(X_CCU, ccu(1, 1, 0)); c.send(X_CCU, ccu(1, 0, 0)); await sleep(30);
+        assert.deepStrictEqual(ran, ['play'], 'not taken: the press runs the target');
+        d.onController = () => { throw new Error('boom'); };
+        c.send(X_CCU, ccu(0, 0, 0)); await sleep(30);
+        assert.strictEqual(d.focusKey, 'tgt:back', 'one that throws leaves the turn to the kit');
+        // not over a sheet
+        let over = 0; d.onController = () => { over++; return true; };
+        let moved = 0; assert(d.openSheet({ draw: () => [], move() { moved++; } }));
+        c.send(X_CCU, ccu(1, 0, 0)); await sleep(30);
+        assert.deepStrictEqual([over, moved], [0, 1], 'a sheet has the controller to itself');
+    } finally { t.end(); }
+});
+
+test('a bare frame: no header, nothing of the HMI seen through, every touch the app\'s; a sheet and the next frame have the header', async () => {
+    const t = await setup(), d = t.d;
+    try {
+        const claims = [], tabs = [], got = [];
+        const claim = d.gpu.claim.bind(d.gpu);
+        d.gpu.claim = (r) => { claims.push(r); claim(r); };
+        d.onTab = (i) => { tabs.push(i); };
+        d.onTouch = (p, x, y) => { got.push([p, x, y]); return true; };
+        const draw = (bare) => { const r = d.canvas(1600, 520); r.clear('#000000'); r.bare = bare; r.chrome.tabs = { tabs: ['Files', 'Player'], sel: 1, badges: [] }; d.present('MAIN', r, async () => {}); };
+        // what the last claims take, in the surface's px; and the see-through parts (CLEAR to nothing) of the last frame
+        const pl = d.place, takes = (x, y) => claims[claims.length - 1].some((q) => { const lx = (x - pl.ox) / pl.scale, ly = (y - pl.oy) / pl.scale; return lx >= q.x && lx < q.x + q.w && ly >= q.y && ly < q.y + q.h; });
+        const back = [40, 300], home = [40, 40], clock = [1850, 40], page = [900, 400];
+        const holes = () => d.chromeRec.n;
+        draw(false);
+        assert.deepStrictEqual([back, home, clock, page].map((q) => takes(q[0], q[1])), [false, false, false, true], 'with the header: the HMI has its own');
+        assert(d.tabs.length >= 2); const drawn = holes(); assert(drawn > 0);
+        draw(true);
+        assert.deepStrictEqual([back, home, clock, page, [0, 0], [1919, 719]].map((q) => takes(q[0], q[1])), [true, true, true, true, true, true], 'bare: all the app\'s');
+        assert.deepStrictEqual(d.tabs, [], 'no tab to press'); assert.strictEqual(holes(), 0, 'nothing drawn over the app\'s picture');
+        // a sheet over it has the header, and the claims that go with it; closed, bare again with its claims
+        assert(d.openSheet({ draw: () => [], move() {} }));
+        assert.deepStrictEqual([takes(back[0], back[1]), d.tabs.length >= 2], [false, true], 'a sheet: the header');
+        d.closeSheet();
+        assert.deepStrictEqual([takes(back[0], back[1]), d.tabs.length], [true, 0], 'closed: bare again, the claims too');
+        draw(false);
+        assert.deepStrictEqual([takes(back[0], back[1]), takes(clock[0], clock[1]), d.tabs.length >= 2, holes()], [false, false, true, drawn], 'the header back as it was');
+        assert.strictEqual(d.canvas(1600, 520).bare, false, 'asked for frame by frame');
+    } finally { t.end(); }
+});
+
 test('a connection cut in the middle of a message: the next connection\'s READY is read', async () => {
     let n = 0;
     onConn = (c) => {
@@ -241,6 +301,9 @@ test('settings: aliases, "when" and "group" (the drawn settings sheet), "hidden"
     ];
     const st = new S(schema);
     assert.strictEqual(st.get('tempUnit'), 'f', 'a value saved as F reads as f');
+    st.set('names', 'x', 'user'); st.history()[0].before.tempUnit = 'F'; st.set('tempUnit', 'c', 'user');
+    st.restore(1); assert.strictEqual(st.get('tempUnit'), 'f', 'nor does a change undone in Settings history bring F back');
+    fs.writeFileSync(path.join(dd, 'settings.json'), JSON.stringify({ tempUnit: 'F' })); st.load(); assert.strictEqual(st.get('tempUnit'), 'f', 'nor the end of safe mode');
     const { listSheet } = require(path.join(__dirname, '..', 'runtime', 'sheet.js'));
     const sh = listSheet(st, null, {});
     const labels = () => sh.rows().map((r) => r.label);

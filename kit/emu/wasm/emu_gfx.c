@@ -8,8 +8,10 @@
  *
  * handle() and the helpers it calls are src/main.c's (mgu-render by Robert Nisipeanu and IterioDev, from mgu-renderd,
  * idrive7-apps kit/renderd, MIT, Copyright (c) 2026 cauliflowermossgrape), without the compositor: no wayland, no
- * touch, controller, gate or video (their messages are checked as there and ignored), and embed mode is the HMI box
- * of the default config (embed_area) on the same screen.
+ * touch, controller or gate (their messages are checked as there and ignored), and embed mode is the HMI box
+ * of the default config (embed_area) on the same screen. Video (VIDEO, op 19): the browser has no /dev/shm, so the
+ * emulator's server reads the app's frame file and sends its newest frame here (EMU_VIDEO_DATA, below), kept as a
+ * one-slot frame file in memory (Emscripten's MEMFS) at /dev/shm/mgu-video-<name>, which gfx.c reads as on the car.
  *
  * Licence: GPL-3.0-or-later, as kit/renderd, whose code this file and the build (kit/emu/web/gfx/mgu-gfx-wasm.*)
  * contain (kit/renderd/LICENSE; the parts from the first renderer are also MIT, kit/renderd/LICENSE.mgu-renderd).
@@ -25,6 +27,9 @@
 #include "proto.h"
 
 #define MAX_MSG (24u << 20)
+#define EMU_VIDEO_DATA 0x4d52ee01u                          /* emulator only (kit/tools/emu.js): u32 name length, the name
+                                                              (after "mgu-video-", padded to 4), then the file: a header and
+                                                              one frame */
 #define MAX_FEED (256u << 20)                              /* one emu_buf at most */
 #define NERR 4
 static const int embed_area[4] = { 104, 88, 1796, 632 };   /* config.c's default */
@@ -156,6 +161,48 @@ static int picture(client *c, const uint8_t *p, uint32_t len) {
 
 static int grab(client *c, const uint32_t *w, size_t nw) { return nw < 1 ? -1 : 0; }
 
+/* the in-memory frame file for a path of the app's (wherever its frame file is on the PC: its name counts) */
+static int video_path(const char *path, size_t max, char *out, size_t outsz) {
+    size_t n = strnlen(path, max);
+    const char *k = NULL;
+    for (const char *s = path; s + 10 <= path + n; s++) if (!memcmp(s, "mgu-video-", 10)) k = s + 10;
+    if (!k || !*k || (size_t)(path + n - k) > 64) return -1;
+    snprintf(out, outsz, "/dev/shm/mgu-video-%.*s", (int)(path + n - k), k);
+    return 0;
+}
+
+static int video(client *c, const uint8_t *p, uint32_t len) {
+    if (len < 8) return -1;
+    uint32_t id; memcpy(&id, p, 4);
+    char path[128];
+    if (video_path((const char *)p + 4, len - 4, path, sizeof path) < 0) { send_error(c, "video: not a mgu-video-* file"); return 0; }
+    FILE *f = fopen(path, "rb");
+    if (f) fclose(f);
+    else if ((f = fopen(path, "wb"))) {                    /* none yet: a header with no frame (nothing drawn until one) */
+        struct mgu_video_head h = { MGU_VIDEO_MAGIC, 1, 16, 16, 0, 0, 1, 0, 0, { 0 } };
+        fwrite(&h, sizeof h, 1, f); fclose(f);
+    }
+    if (gfx_video_def(&c->g, id, path, 0) < 0) send_error(c, gfx_error());
+    return 0;
+}
+
+static int video_data(client *c, const uint8_t *p, uint32_t len) {
+    uint32_t n;
+    if (len < 4) return -1;
+    memcpy(&n, p, 4);
+    size_t at = 4 + ((n + 3) & ~3u);
+    if (n < 1 || n > 64 || at + sizeof(struct mgu_video_head) > len) return -1;
+    char name[80], path[128];
+    snprintf(name, sizeof name, "mgu-video-%.*s", (int)n, (const char *)p + 4);
+    if (video_path(name, sizeof name, path, sizeof path) < 0) return 0;
+    FILE *f = fopen(path, "wb");                           /* the same file (gfx.c's fd stays on it), its bytes replaced */
+    if (!f) return 0;
+    fwrite(p + at, 1, len - at, f);
+    fclose(f);
+    if (gfx_video_pending(&c->g) && c->frame_words) c->dirty = 1;
+    return 0;
+}
+
 /* returns -1 to drop the client */
 static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
     const uint32_t *w = (const uint32_t *)p;
@@ -187,12 +234,16 @@ static int handle(client *c, uint32_t type, const uint8_t *p, uint32_t len) {
         return 0;
     case MI_FPS:
         return nw < 1 ? -1 : 0;
-    case MI_VIDEO:                                         /* no /dev/shm here: op 19 draws nothing */
+    case MI_VIDEO:
         if (c->dialect == DIALECT_UPSTREAM) return 0;
-        return len < 8 ? -1 : 0;
+        return video(c, p, len);
     case MI_DROP_VIDEO:
         if (c->dialect == DIALECT_UPSTREAM) return 0;
-        return nw < 1 ? -1 : 0;
+        if (nw < 1) return -1;
+        gfx_video_drop(&c->g, w[0]);
+        return 0;
+    case EMU_VIDEO_DATA:
+        return video_data(c, p, len);
     case M_PLACE: {
         if (nw < 7) return -1;
         int x = (int32_t)w[0], y = (int32_t)w[1], ww = (int32_t)w[2], hh = (int32_t)w[3];

@@ -3661,3 +3661,68 @@ New part	새 부품
 Record a CSV of each drive	주행마다 CSV 기록
 The drive before	직전 주행
 Cold starts	냉간 시동
+# Movies
+Movies	영화
+Folder up	상위 폴더
+While driving	주행 중
+Picture and sound (for passengers)	화면과 소리 (동승자용)
+Sound only (no picture)	소리만 (화면 없음)
+Playback speed	재생 속도
+0.5x	0.5x
+1x (normal)	1x (보통)
+1.5x	1.5x
+Picture size	화면 크기
+Up to 480p (lightest)	최대 480p (가장 가벼움)
+Up to 720p	최대 720p
+Up to 1080p	최대 1080p
+As the film (up to 2048)	원본 크기 (최대 2048)
+Up to 24 fps	최대 24 fps
+Up to 30 fps	최대 30 fps
+Up to 60 fps	최대 60 fps
+Faster decoding (lower quality)	빠른 디코딩 (화질 낮음)
+Sound output	소리 출력
+Automatic	자동
+iDrive 7 media channel	iDrive 7 미디어 채널
+iDrive 8 media channel	iDrive 8 미디어 채널
+ALSA default	ALSA 기본값
+Even out loud and quiet parts	큰 소리와 작은 소리 고르게
+Lip sync	소리와 화면 맞춤
+Picture 300 ms later	화면 300 ms 늦게
+Picture 200 ms later	화면 200 ms 늦게
+Picture 100 ms later	화면 100 ms 늦게
+As decoded	그대로
+Picture 100 ms earlier	화면 100 ms 빠르게
+Picture 200 ms earlier	화면 200 ms 빠르게
+Picture 300 ms earlier	화면 300 ms 빠르게
+Subtitles	자막
+When there are (.srt or default track)	있을 때 (.srt 또는 기본 트랙)
+Off (Subtitles button turns them on)	끔 (자막 버튼으로 켬)
+Resume where a film stopped	멈춘 곳부터 이어 보기
+Then play the next film in the folder	끝나면 폴더의 다음 영화 재생
+When the app is left	앱을 나갈 때
+Sound plays on	소리는 계속 재생
+Software (no video)	소프트웨어 (영상 없음)
+Files	파일
+Player	재생
+Playing	재생 중
+Back 30 s	30초 뒤로
+On 30 s	30초 앞으로
+Next film	다음 영화
+No USB stick found	USB 메모리가 없습니다
+Insert a stick with films (FAT32, exFAT or NTFS). It shows here once the car has read it.	영화가 든 USB 메모리(FAT32, exFAT, NTFS)를 꽂으세요. 차량이 읽으면 여기에 표시됩니다.
+Cannot open this folder	이 폴더를 열 수 없습니다
+No films or folders here	영화나 폴더가 없습니다
+Getting FFmpeg ready...	FFmpeg 준비 중...
+Films cannot be played	영화를 재생할 수 없습니다
+Choose a film in Files	파일에서 영화를 선택하세요
+Opening...	여는 중...
+Cannot play this film	이 영화를 재생할 수 없습니다
+The film stopped here	영화가 여기서 멈췄습니다
+Sound only while driving	주행 중에는 소리만
+Paused while driving	주행 중 일시정지
+The picture shows when the car stands	차가 서면 화면이 나옵니다
+No picture here	화면을 표시할 수 없음
+Films need the GPU renderer (Settings: Renderer, GPU)	영화에는 GPU 렌더러가 필요합니다 (설정: 렌더러, GPU)
+Sound only	소리만
+Sound	소리
+Volume	음량

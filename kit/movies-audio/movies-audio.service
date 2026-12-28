@@ -1,0 +1,21 @@
+# Movies app: a film's sound to the car's speakers (kit/movies-audio, mgu-pcm from third_party/ffmpeg/mgu-pcm.c).
+# The apps' own user may not open the car's audio devices (group mgu_alsa): this service may. It listens on
+# /run/mgu-pcm/pcm.sock (any app may connect: it only plays sound), then drops root for nobody with the groups
+# mgu_alsa and audio. It never exits by itself; Restart=always keeps it up (a stopped service is not left stopped).
+[Unit]
+Description=Sound for the Movies app (mgu-pcm)
+After=oapcontroller.service
+RequiresMountsFor=/var/opt
+StartLimitIntervalSec=0
+
+[Service]
+User=root
+ExecStart=/var/opt/movies-audio/current/mgu-pcm serve /run/mgu-pcm/pcm.sock nobody mgu_alsa,audio
+Restart=always
+RestartSec=5
+TimeoutStopSec=5
+# a crash is no core dump for the unit's crash handler (it restarts the head unit for a program it does not know)
+LimitCORE=1
+
+[Install]
+WantedBy=oapcontroller.service

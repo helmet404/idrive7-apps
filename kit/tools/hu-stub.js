@@ -87,12 +87,15 @@ function headUnit(stage, o) {
         // as kit/mgu.js: the kit's own screen (tabs, page buttons, sheets, scrolling) where the renderer has the app
         onTap(fn) { display.onTap = fn; },
         onTouch(fn) { display.onTouch = fn; },
+        onController(fn) { display.onController = fn; },
         sheet: (sh) => display.openSheet(sh),
         // as mgu.js: the app's own rows at the bottom of the drawn settings
         settingsRow(row) { if (row && row.label) hu.settingsRows.push(row); },
         hideButton(id) { display.hideButton(id); },
         onScroll(fn) { display.onScroll = fn; },
         onLayout(fn) { display.onLayout(fn); },
+        // as mgu.js: a video's frames from a frame file (the emulator shows them; preview: nothing)
+        video: { show(id, p) { display.video(id, p); }, drop(id) { display.video(id, null); }, ready() { return display.videoReady(); } },
         controller: { grab(on) { display.grab(on); }, onInput(fn) { display.onCcu = fn; } },
         signals: live ? liveSignals(hu) : { watch: async (iface) => ({ iface, error: 'preview' }), proxy: async () => { throw new Error('preview'); } },
         theme: themeFn,
@@ -126,6 +129,7 @@ function headUnit(stage, o) {
                     if (panic.on && cv && typeof cv.roundRect === 'function') kitpages.banner(cv, themeFn(), { by: panic.by, resume: () => panic.set(false) });
                     return image(name, cv, cell);
                 };
+                panic.watch(() => display._layoutChanged());
             }
         } catch (e) { log.warn('kit rows: ' + e); }
     }

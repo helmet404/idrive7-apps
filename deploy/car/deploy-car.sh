@@ -47,6 +47,9 @@
 #   /etc/systemd/system/display-bridge{.socket,.service,-hmi.service}.d/mgu-renderd.conf  (new)
 #                               display-bridge (mgu-apps), if installed, stands down: the renderer
 #                               serves its apps
+#   /var/opt/mgu-movies-sound/                               (new) the Movies app's sound service (mgu-pcm),
+#   /etc/systemd/system/mgu-movies-sound.service             (new) its unit, started with
+#   /etc/systemd/system/oapcontroller.service.wants/mgu-movies-sound.service   oapcontroller
 # MainApp's own /usr/lib/oap-mainapp/src/main.js is never written: the patched
 # copy is bind-mounted over it at boot, and only while that file is unchanged
 # (after a firmware update the hook switches itself off).
@@ -82,7 +85,10 @@ etc/systemd/system/mgu-renderd.service
 etc/systemd/system/oapcontroller.service.wants/mgu-renderd.service
 etc/systemd/system/hmi.service.d/zz-mgu-inputgate.conf
 etc/systemd/system/mgu-inputgate-guard.service
-etc/systemd/system/mgu-inputgate-check.service"
+etc/systemd/system/mgu-inputgate-check.service
+var/opt/mgu-movies-sound
+etc/systemd/system/mgu-movies-sound.service
+etc/systemd/system/oapcontroller.service.wants/mgu-movies-sound.service"
 
 say()  { echo "[deploy-car] $*"; echo "$(date '+%F %T') $*" >> "$LOG" 2>/dev/null; }
 warn() { say "WARNING: $*"; }
@@ -220,6 +226,11 @@ find_backup() {   # $1 = name|stock|latest -> echo dir
 rootfs_rw() { touch /etc/.mgu-rw-test 2>/dev/null && { rm -f /etc/.mgu-rw-test; return 0; }; mount -o remount,rw / && RW_DONE=1; }
 rootfs_ro() { [ "${RW_DONE:-0}" = 1 ] && { sync; mount -o remount,ro / 2>/dev/null; }; RW_DONE=0; }
 
+# a tool installed through the Store (mgu-deploy puts it in /var/opt/<id>/current)
+store_has() { [ -e "/var/opt/$1/current" ]; }
+# the Store's renderer can show video (mgu-render 2.1.19: frame files in /dev/shm/mgu-video-*)
+store_renderer_video() { grep -q 'mgu-video-' /var/opt/idrive7-renderd/current/mgu-renderd 2>/dev/null; }
+
 cmd_check() {
     preflight
     verify_apps
@@ -228,6 +239,17 @@ cmd_check() {
     say "would back up and possibly change:"
     echo "$TOUCHED" | while read -r p; do echo "    /$p  ($(meta "$p" | cut -d' ' -f1))"; done
     say "would install:"; for f in "$SELF_DIR"/apps/*.mgu; do [ -f "$f" ] && ! skipped "$f" && echo "    $(basename "$f")"; done
+    if [ -f "$SELF_DIR/mgu-renderd" ]; then
+        if store_has idrive7-renderd; then
+            say "GPU renderer: the Store's (idrive7-renderd) stays; the kit's is not installed"
+            store_renderer_video || warn "the Store's GPU renderer shows no video (older than 2.1.19): update it in the Store, or Movies shows no picture"
+        else say "GPU renderer: the kit's (mgu-renderd)"; fi
+        store_has mgu-inputgate && say "controller gate: the Store's (mgu-inputgate) stays; the kit's is not installed"
+    fi
+    if [ -f "$SELF_DIR/mgu-pcm" ]; then
+        if store_has movies-audio; then say "Movies sound: the Store's (movies-audio) stays; the kit's is not installed"
+        else say "Movies sound: the kit's (mgu-pcm, a small service that may use the car's audio)"; fi
+    fi
     if b=$(find_backup stock); then say "stock backup present: $b"; else say "no backup yet - install will create the stock backup first"; fi
 }
 
@@ -242,9 +264,19 @@ cmd_install() {
         skipped "$f" && { say "not installing $(basename "$f") (refused by this unit)"; continue; }
         sh "$INSTALLER" install "$f" || die "installing $(basename "$f") failed - run: sh $0 restore"
     done
-    # GPU renderer: optional - without it the apps draw in software (slower, still fine)
-    if [ -f "$SELF_DIR/mgu-renderd" ]; then
+    # GPU renderer: optional - without it the apps draw in software (slower, still fine).
+    # Installed through the Store (idrive7-renderd, mgu-inputgate): the Store's stay, the kit's are not
+    # installed - the Store's apps require its renderer (mgu-deploy refuses to remove it), and the kit's
+    # controller gate has the same unit names as the Store's (it would overwrite them)
+    if [ -f "$SELF_DIR/mgu-renderd" ] && store_has idrive7-renderd; then
+        say "GPU renderer: keeping the one installed through the Store (idrive7-renderd); update it in the Store"
+        store_renderer_video || warn "the Store's GPU renderer shows no video (older than 2.1.19): update it in the Store, or Movies shows no picture"
+    elif [ -f "$SELF_DIR/mgu-renderd" ]; then
         sh "$INSTALLER" renderd --persist || warn "GPU renderer not installed - apps use software rendering"
+    fi
+    if store_has mgu-inputgate; then
+        [ -f "$SELF_DIR/mgu-inputgate.so" ] && say "controller gate: keeping the one installed through the Store (mgu-inputgate)"
+    elif [ -f "$SELF_DIR/mgu-renderd" ]; then
         # controller gate: full-screen apps (Doom) get the iDrive controller to themselves.
         # Loads the next time the head unit starts (an HMI restart reboots a car's head unit).
         if [ -f "$SELF_DIR/mgu-inputgate.so" ] && [ "${NO_INPUTGATE:-0}" != 1 ]; then
@@ -252,6 +284,11 @@ cmd_install() {
             # it loads when the head unit starts: reboot at the end (NO_REBOOT=1: at the next drive)
             sh "$INSTALLER" inputgate-status | grep -q "loads the next time" && REBOOT=1
         fi
+    fi
+    # the Movies app's sound: the car's audio devices refuse an app's user, a small service may use them
+    if [ -f "$SELF_DIR/mgu-pcm" ]; then
+        if store_has movies-audio; then say "Movies sound: keeping the service installed through the Store (movies-audio)"
+        else sh "$INSTALLER" movies-sound || warn "Movies sound not installed - films play without sound"; fi
     fi
     # WITH_HMI=1: the HMI as well, in the same go - one restart that also drops the old screens and
     # tiles the HMI keeps in memory (instead of the app platform now and the HMI separately later)
@@ -335,6 +372,7 @@ cmd_restore() {
     done
     systemctl stop oapcontroller.service
     systemctl stop mgu-renderd.service 2>/dev/null
+    systemctl stop mgu-movies-sound.service 2>/dev/null
     while grep -q " $MAINJS " /proc/mounts; do umount "$MAINJS" || die "umount failed"; done
     for d in $RMDIRS; do say "  removing $(basename "$d")"; rm -rf "$d"; done
     while read -r p state own sum; do
@@ -373,6 +411,16 @@ cmd_restore() {
         rmdir /etc/systemd/system/oapcontroller.service.wants 2>/dev/null
     fi
     rm -f /run/systemd/system/mgu-renderd.service
+    # the Movies app's sound service: backups made before it existed don't list its files
+    if ! grep -q "mgu-movies-sound" "$B/manifest.txt"; then
+        for p in etc/systemd/system/mgu-movies-sound.service etc/systemd/system/oapcontroller.service.wants/mgu-movies-sound.service var/opt/mgu-movies-sound; do
+            if [ -e "/$p" ] || [ -L "/$p" ]; then
+                case "$p" in etc/*) rootfs_rw || die "cannot remount / rw";; esac
+                rm -rf "/${p:?}"; say "  removed /$p"
+            fi
+        done
+        rmdir /etc/systemd/system/oapcontroller.service.wants 2>/dev/null
+    fi
     # the controller gate's units (older backups don't list them); the HMI restart below drops it
     if [ -e /etc/systemd/system/hmi.service.d/zz-mgu-inputgate.conf ] || [ -e /etc/systemd/system/mgu-inputgate-guard.service ] || [ -e /etc/systemd/system/mgu-inputgate-check.service ]; then
         rootfs_rw || die "cannot remount / rw"
@@ -407,6 +455,7 @@ cmd_status() {
     grep -q " $MAINJS " /proc/mounts && echo "hook: active" || echo "hook: off"
     [ -f "$DROPIN" ] && echo "hook: persistent" || echo "hook: not persistent"
     echo "renderer: $(systemctl is-active mgu-renderd.service 2>/dev/null)$([ -f /etc/systemd/system/mgu-renderd.service ] && echo ', persistent')"
+    echo "Movies sound: $(systemctl is-active mgu-movies-sound.service 2>/dev/null)$([ -f /etc/systemd/system/mgu-movies-sound.service ] && echo ', persistent')"
     [ -f "$INSTALLER" ] && sh "$INSTALLER" inputgate-status
     [ -f "$INSTALLER" ] && sh "$INSTALLER" list
     b=$(find_backup stock) && echo "stock backup: $b" || echo "stock backup: none"

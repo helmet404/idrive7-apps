@@ -265,7 +265,10 @@ const daemon = net.createServer((sock) => {
         if (c.need > 8 + MAX_MSG) drop(rest.readUInt32LE(4) + ' bytes');
     });
     sock.on('error', () => {});
-    sock.on('close', () => { if (R === c) { R = null; connChanged(); } });
+    sock.on('close', () => {
+        if (c.videos) Array.from(c.videos.keys()).forEach((id) => videoDrop(c, id));
+        if (R === c) { R = null; connChanged(); }
+    });
 });
 daemon.on('error', (e) => { console.error('emu: renderer socket: ' + e.message); cleanup(1); });
 
@@ -282,8 +285,8 @@ function handle(c, type, p, whole) {
         c.touch = Touch.on;                 // (what this connection was offered: the app reads it here only)
         if (f.slice(1).indexOf('proto=mgu-render/1') >= 0) {
             c.dialect = 'native';
-            // version 1, layer mode, caps: touch routing (if on) | controller gate | pixmaps; no embed; app area; pixmap side; 60 Hz
-            toApp(msg(X.READY, [1, 1, (c.touch ? 1 : 0) | 2 | 8, 0, 0, 0, 0, 108, 82, 1790, 638, 2048, 60000]));
+            // version 1, layer mode, caps: touch routing (if on) | controller gate | pixmaps | video; no embed; app area; pixmap side; 60 Hz
+            toApp(msg(X.READY, [1, 1, (c.touch ? 1 : 0) | 2 | 8 | 16, 0, 0, 0, 0, 108, 82, 1790, 638, 2048, 60000]));
         }
         toApp(msg(E.READY, [4, SCREEN.w, SCREEN.h, c.touch ? 1 : 0]));
         appLog('info', 'renderer: ' + c.app + ' connected' + (c.dialect ? ', mgu-render/1' : ''));
@@ -341,8 +344,12 @@ function handle(c, type, p, whole) {
         break;
     case M.DROP_IMAGE: if (!c.dialect) c.dialect = 'iterio'; res('img:' + u(0), false); break;
     case M.FPS: if (c.dialect !== 'upstream') { c.fps = Math.min(1000, u(0)); C.fps = whole; connChanged(); } break;
-    case M.VIDEO: if (c.dialect !== 'upstream') res('video:' + u(0), true); break;
-    case M.DROP_VIDEO: res('video:' + u(0), false); break;
+    case M.VIDEO:
+        if (c.dialect === 'upstream') break;
+        res('video:' + u(0), true);
+        videoDef(c, u(0), p.slice(4).toString('utf8').split('\0')[0]);
+        break;
+    case M.DROP_VIDEO: res('video:' + u(0), false); videoDrop(c, u(0)); break;
     case X.GRAB: c.grab = !!u(0); C.grab = whole; connChanged(); break;
     case X.PIXMAP: {
         const w = u(1), h = u(2), f = u(3);
@@ -356,6 +363,67 @@ function handle(c, type, p, whole) {
     case X.PALETTE: res('pal:' + u(0), true); break;
     default: break;
     }
+}
+
+/*
+ * Video (PROTOCOL.md "Video"): the app writes its frames to a file (on the car /dev/shm/mgu-video-<name>, on a PC
+ * the temp folder) and names it with VIDEO. The page has no file system of the PC's: this reads the file's newest
+ * frame (at most 25 a second, every second pixel of one wider than 960) and sends it to the pages as
+ * EMU_VIDEO_DATA (kit/emu/wasm/emu_gfx.c), which keeps it as a one-slot frame file there for gfx.c to read.
+ */
+const EMU_VIDEO_DATA = 0x4d52ee01;
+const Vid = { timer: null };
+function videoDef(c, id, file) {
+    videoDrop(c, id);
+    const i = file.lastIndexOf('mgu-video-');
+    if (i < 0) return;
+    (c.videos || (c.videos = new Map())).set(id, { file, name: file.slice(i + 10), fd: null, seq: -1, at: 0 });
+    if (!Vid.timer) Vid.timer = setInterval(videoPoll, 15);
+}
+function videoDrop(c, id) {
+    const v = c.videos && c.videos.get(id);
+    if (!v) return;
+    if (v.fd !== null) { try { fs.closeSync(v.fd); } catch (e) { /* gone */ } }
+    c.videos.delete(id);
+}
+function videoPoll() {
+    const c = R;
+    if (!c || !c.videos || !c.videos.size) { clearInterval(Vid.timer); Vid.timer = null; return; }
+    if (!pages.size) return;
+    const head = Buffer.alloc(64);
+    c.videos.forEach((v) => {
+        try {
+            if (v.fd === null) v.fd = fs.openSync(v.file, 'r');
+            if (fs.readSync(v.fd, head, 0, 64, 0) < 64 || head.readUInt32LE(0) !== 0x4656474d) return;
+            const w = head.readUInt32LE(8), h = head.readUInt32LE(12), seq = head.readUInt32LE(16), slot = head.readUInt32LE(20), nslot = head.readUInt32LE(24);
+            if (seq === v.seq || Date.now() - v.at < 38 || w < 16 || h < 16 || w > 2048 || h > 2048 || (w | h) & 1 || slot >= nslot) return;
+            const fsz = w * h * 3 / 2, f = Buffer.alloc(fsz);
+            if (fs.readSync(v.fd, f, 0, fsz, 64 + slot * fsz) < fsz) return;
+            v.seq = seq; v.at = Date.now();
+            const o = shrinkI420(f, w, h), out = Buffer.from(head);
+            out.writeUInt32LE(o.w, 8); out.writeUInt32LE(o.h, 12); out.writeUInt32LE(0, 20); out.writeUInt32LE(1, 24);
+            const name = Buffer.from(v.name), n = Buffer.alloc(4);
+            n.writeUInt32LE(name.length, 0);
+            const m = msg(EMU_VIDEO_DATA, null, Buffer.concat([n, name, Buffer.alloc((4 - (name.length & 3)) & 3), out, o.data]));
+            // the newest frame is part of the connection so far (a page that connects now)
+            c.cache.res.delete('vdata:' + v.name); c.cache.res.set('vdata:' + v.name, [m]);
+            toPages(m);
+        } catch (e) {
+            if (v.fd !== null) { try { fs.closeSync(v.fd); } catch (x) { /* gone */ } v.fd = null; }
+        }
+    });
+}
+/** An I420 frame wider than 960: every second pixel of every second row (even sizes kept). */
+function shrinkI420(f, w, h) {
+    if (w <= 960) return { w, h, data: f };
+    const ow = (w >> 1) & ~1, oh = (h >> 1) & ~1, out = Buffer.alloc(ow * oh * 3 / 2);
+    for (let y = 0; y < oh; y++) for (let x = 0; x < ow; x++) out[y * ow + x] = f[2 * y * w + 2 * x];
+    const cw = w >> 1, ch = h >> 1, ocw = ow >> 1, och = oh >> 1;
+    for (let k = 0; k < 2; k++) {
+        const si = w * h + k * cw * ch, di = ow * oh + k * ocw * och;
+        for (let y = 0; y < och; y++) for (let x = 0; x < ocw; x++) out[di + y * ocw + x] = f[si + 2 * y * cw + 2 * x];
+    }
+    return { w: ow, h: oh, data: out };
 }
 
 /**
@@ -459,8 +527,9 @@ function touch(m) {
                 toApp(msg(E.CLOSED, [])); c.visible = false; c.cache.show = msg(M.SHOW, [0]); state(c); connChanged();
             }
         }
-        // the HMI's own column (the app's surface leaves it see-through): home at the top, back below
-        const col = x < BACK_COL.w && y < BACK_COL.h;
+        // the HMI's own column (the app's surface leaves it see-through): home at the top, back below; the app's where it
+        // claims it (r.bare, display.js), as on a renderer whose touch_area is the whole screen
+        const col = !mine && x < BACK_COL.w && y < BACK_COL.h;
         if (col) {
             const a = y < BACK_COL.head ? 'home' : 'back';
             toChild({ t: 'hmi', a }); appLog('info', 'HMI: ' + a);

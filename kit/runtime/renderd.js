@@ -16,6 +16,10 @@
  * the app on screen. A renderer that does not speak it answers READY alone and the connection
  * stays in the upstream dialect. Pixel images (op 18) are upstream only: an app that draws them
  * (Doom) connects without opts.native.
+ *
+ * Video (mgu-render/1, info.video): video(id, path) names a file a player writes decoded frames to
+ * (/dev/shm/mgu-video-*, PROTOCOL.md "Video"); frames draw it with Recorder.video(id, ...). Sent again
+ * after a reconnect or a new size (the renderer drops videos with the other resources then).
  */
 const net = require('net');
 const fs = require('fs');
@@ -34,6 +38,8 @@ const M = { HELLO: 1, PLACE: 2, SHOW: 3, ATLAS: 4, RAMP: 5, LAYER: 6, FRAME: 7, 
 const E = { READY: 101, TICK: 102, ERROR: 103, STATS: 104, CCU: 105 };
 // touch (mgu-render, IterioDev's mgu-renderd): message 9 is CLAIM there; 105 and 106 come back as TOUCH and CLOSED
 const CLAIM = 9, TOUCH = 105, CLOSED = 106;
+// video (mgu-render, IterioDev's mgu-renderd 1.2): a player's frame file, and dropping it
+const VIDEO = 13, DROP_VIDEO = 14;
 // mgu-render/1 (mgu-store native/mgu-render/PROTOCOL.md)
 const X = { MODE: 0x4d520001, GRAB: 0x4d520002, READY: 0x4d520101, STATE: 0x4d520102, CCU: 0x4d520103 };
 const X_MODE_LAYER = 1;
@@ -61,7 +67,8 @@ class RenderClient extends EventEmitter {
         this.placement = null;
         this.visible = false;
         this.inbuf = Buffer.alloc(0);
-        this.sent = { atlas: new Set(), ramp: new Set(), layer: new Set(), image: new Map() };
+        this.sent = { atlas: new Set(), ramp: new Set(), layer: new Set(), image: new Map(), video: new Set() };
+        this.videos = new Map();     // video id -> its frame file (video()), sent on every connection
         this.stats = null;
         this.waiting = false;        // a frame was sent, no tick back yet
         this.retry = null;
@@ -180,7 +187,7 @@ class RenderClient extends EventEmitter {
         if (this.sock) this.sock.destroy();
         if (this.fd !== null) { fs.closeSync(this.fd); this.fd = null; }
     }
-    _reset() { this.sent.atlas.clear(); this.sent.ramp.clear(); this.sent.layer.clear(); this.sent.image.clear(); this.waiting = false; }
+    _reset() { this.sent.atlas.clear(); this.sent.ramp.clear(); this.sent.layer.clear(); this.sent.image.clear(); this.sent.video.clear(); this.waiting = false; }
     _write(b) {
         if (this.fd !== null) { fs.writeSync(this.fd, b); return true; }
         return this.sock && this.connected ? this.sock.write(b) : false;
@@ -213,7 +220,7 @@ class RenderClient extends EventEmitter {
             if (type === X.READY && p.length >= 12) {
                 const caps = p.readUInt32LE(8);
                 this.native = true;
-                this.info = { touch: !!(caps & 1), controller: !!(caps & 2), frontGate: !!(caps & 4) };
+                this.info = { touch: !!(caps & 1), controller: !!(caps & 2), frontGate: !!(caps & 4), video: !!(caps & 16) };
                 // the app area (where the HMI leaves room for apps, in screen px): after the embed box
                 this.area = p.length >= 44 ? { x: p.readInt32LE(28), y: p.readInt32LE(32), w: p.readInt32LE(36), h: p.readInt32LE(40) } : null;
             } else if (type === E.READY) {
@@ -343,9 +350,36 @@ class RenderClient extends EventEmitter {
         if (this.sent.layer.delete(id) && this.ready) this._write(this._u32msg(M.DROP_LAYER, [id]));
     }
 
+    /**
+     * Video `id`'s frames come from `path` (a /dev/shm/mgu-video-* file the app or its player writes; it must exist
+     * when this is sent: the renderer opens it then). Kept for later connections; only mgu-render/1 renderers that
+     * offer video (info.video) get it.
+     */
+    video(id, path) {
+        if (this.videos.get(id) === path && this.sent.video.has(id)) return;
+        this.videos.set(id, path);
+        this.sent.video.delete(id);
+        this._ensureVideos();
+    }
+    dropVideo(id) {
+        this.videos.delete(id);
+        if (this.sent.video.delete(id) && this.ready && this.native) this._write(this._u32msg(DROP_VIDEO, [id]));
+    }
+    _ensureVideos() {
+        if (!this.ready || !this.placement || !this.native || (this.info && !this.info.video && this.fd === null)) return;
+        this.videos.forEach((path, id) => {
+            if (this.sent.video.has(id)) return;
+            const p = Buffer.from(path + '\0'), b = Buffer.alloc(4 + p.length);
+            b.writeUInt32LE(id >>> 0, 0); p.copy(b, 4);
+            this._write(msg(VIDEO, b));
+            this.sent.video.add(id);
+        });
+    }
+
     /** Send a recorded frame (record.js Recorder). Returns false if not connected. */
     frame(r) {
         if (!this.ready || !this.placement) return false;
+        this._ensureVideos();
         this._ensureRes(r);
         this.waiting = true;
         return this._write(msg(M.FRAME, words(r.words())));

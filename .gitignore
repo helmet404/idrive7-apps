@@ -46,3 +46,6 @@ kit/tools/.font-cache/
 /kit/renderd/core
 /apps/zf8hp/data/
 egs-snapshot*.json
+
+# Movies: FFmpeg source and build tree (third_party/ffmpeg/build.sh downloads it)
+third_party/ffmpeg/build/

@@ -31,6 +31,15 @@
       "optional": false,
       "uninstallable": true,
       "mguHmi": ["ID7", "ID8"]
+    },
+    {
+      "id": "movies-audio",
+      "path": "kit/movies-audio",
+      "title": "Movies sound",
+      "description": "Lets the Movies app play a film's sound on the car's speakers: a small service (mgu-pcm) with the right to the car's audio",
+      "optional": true,
+      "uninstallable": true,
+      "mguHmi": ["ID7", "ID8"]
     }
   ]
 }

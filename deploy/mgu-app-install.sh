@@ -33,6 +33,9 @@
 #   sh mgu-app-install.sh inputgate-remove [--now|--reboot]  take it out again (gone after a head-unit reboot;
 #                                                       --reboot: reboot now; --now: restart the HMI, VM / bench)
 #   sh mgu-app-install.sh inputgate-status              loaded / set up / left out
+#   sh mgu-app-install.sh movies-sound                  install / start the Movies app's sound service (mgu-pcm next
+#                                                       to this script): the car's audio is closed to an app's user
+#   sh mgu-app-install.sh movies-sound-remove           stop and remove it
 #
 # Options (env):  NO_RESTART=1  don't restart oapcontroller after changes
 #                 BACKUP_ROOT=<dir>   where backups go (default next to script)
@@ -81,6 +84,10 @@ NODE=${NODE:-/usr/bin/node}
 RENDERD_DIR=/var/opt/mgu-renderd
 RENDERD_UNIT=mgu-renderd.service
 RENDERD_FILES="foreground_gate.js hmi_template.js mgu-render-hmi.sh mgu-render-hmi-guard.sh LICENSE LICENSE.mgu-renderd"
+# the Movies app's sound service (kit/movies-audio); not the Store tool's names (movies-audio), so that neither
+# overwrites the other
+SOUND_DIR=/var/opt/mgu-movies-sound
+SOUND_UNIT=mgu-movies-sound.service
 # in-page drawing: the page template's unit and its files in /run (apart from mgu-store's mgu-render)
 EMBED_UNIT=mgu-renderd-hmi.service
 EMBED_RUN=/run/mgu-renderd-hmi
@@ -902,6 +909,61 @@ remove_inputgate() {
     if [ "${1:-}" = "--reboot" ]; then say "rebooting the head unit..."; sync; systemctl reboot; fi
 }
 
+# ---- the Movies app's sound (kit/movies-audio, third_party/ffmpeg/mgu-pcm.c) ----
+# The car's audio devices refuse an app's user. mgu-pcm serve opens its socket as root, then runs as nobody with the
+# audio groups; it only plays what a client sends. LimitCORE=1: a crash of it is no core dump for the unit's crash
+# handler, which restarts the head unit for a program it does not know.
+sound_unit() {
+    cat <<UNIT
+# added by mgu-app-install.sh - sound for the Movies app (remove: sh mgu-app-install.sh movies-sound-remove)
+[Unit]
+Description=Sound for the Movies app (mgu-pcm)
+RequiresMountsFor=/var/opt
+StartLimitIntervalSec=0
+
+[Service]
+User=root
+ExecStart=$SOUND_DIR/mgu-pcm serve /run/mgu-pcm/pcm.sock nobody mgu_alsa,audio
+Restart=always
+RestartSec=5
+TimeoutStopSec=5
+LimitCORE=1
+
+[Install]
+WantedBy=oapcontroller.service
+UNIT
+}
+
+install_sound() {
+    src=$SELF_DIR/mgu-pcm
+    [ -f "$src" ] || die "mgu-pcm not found next to $0"
+    same=0; cmp -s "$src" "$SOUND_DIR/mgu-pcm" 2>/dev/null && same=1
+    mkdir -p "$SOUND_DIR" && cp "$src" "$SOUND_DIR/mgu-pcm.new" && chmod 755 "$SOUND_DIR" "$SOUND_DIR/mgu-pcm.new" && mv "$SOUND_DIR/mgu-pcm.new" "$SOUND_DIR/mgu-pcm" || die "copy failed"
+    chown -R 0:0 "$SOUND_DIR"
+    sound_unit > "$TMP.unit" || die "tmp"
+    if ! cmp -s "$TMP.unit" "/etc/systemd/system/$SOUND_UNIT" || [ ! -L "/etc/systemd/system/oapcontroller.service.wants/$SOUND_UNIT" ]; then
+        same=0
+        rootfs_rw_do sh -c "cp '$TMP.unit' '/etc/systemd/system/$SOUND_UNIT' && mkdir -p /etc/systemd/system/oapcontroller.service.wants && ln -sf '../$SOUND_UNIT' '/etc/systemd/system/oapcontroller.service.wants/$SOUND_UNIT'" || die "cannot write /etc/systemd/system/$SOUND_UNIT"
+    fi
+    rm -f "$TMP.unit"
+    systemctl daemon-reload
+    if [ $same = 1 ] && systemctl is-active -q "$SOUND_UNIT"; then say "Movies sound: unchanged and running"; return 0; fi
+    systemctl restart "$SOUND_UNIT" || die "the Movies sound service did not start: journalctl -u $SOUND_UNIT"
+    i=0; while [ $i -lt 5 ] && [ ! -S /run/mgu-pcm/pcm.sock ]; do sleep 1; i=$((i+1)); done
+    if [ -S /run/mgu-pcm/pcm.sock ]; then say "Movies sound: running (starts with the app platform)"
+    else warn "Movies sound: its socket is not up yet - see: journalctl -u $SOUND_UNIT"; fi
+}
+
+remove_sound() {
+    systemctl stop "$SOUND_UNIT" 2>/dev/null
+    if [ -e "/etc/systemd/system/$SOUND_UNIT" ] || [ -L "/etc/systemd/system/oapcontroller.service.wants/$SOUND_UNIT" ]; then
+        rootfs_rw_do sh -c "rm -f '/etc/systemd/system/$SOUND_UNIT' '/etc/systemd/system/oapcontroller.service.wants/$SOUND_UNIT' && { rmdir /etc/systemd/system/oapcontroller.service.wants 2>/dev/null; true; }"
+    fi
+    systemctl daemon-reload
+    rm -rf "$SOUND_DIR"
+    say "Movies sound removed (films play without sound)"
+}
+
 apply() {
     if [ "${NO_RESTART:-0}" = 1 ]; then say "NO_RESTART=1: run 'systemctl restart oapcontroller' later"; return; fi
     say "restarting the app platform (the HMI app list reloads, ~1-2 min)..."
@@ -939,5 +1001,7 @@ case "$cmd" in
     inputgate) install_inputgate "${1:-}" ;;
     inputgate-remove) remove_inputgate "${1:-}" ;;
     inputgate-status) echo "controller gate: $(gate_state)" ;;
-    *) sed -n '2,37p' "$0"; exit 2 ;;
+    movies-sound) install_sound ;;
+    movies-sound-remove) remove_sound ;;
+    *) sed -n '2,40p' "$0"; exit 2 ;;
 esac

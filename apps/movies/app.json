@@ -1,0 +1,72 @@
+{
+  "id": "movies",
+  "title": "Movies",
+  "description": "Video player for films on a USB stick (MKV, MP4, MOV, AVI, WebM, MPG, TS, WMV and more), decoded with FFmpeg: folders, resume, speed (0.5x to 1.5x), sound tracks and subtitles. Films also play while the car moves, for passengers (Settings: While driving)",
+  "version": "1.4.0",
+  "vendor": "helmet404",
+  "loggingId": "OAA5",
+  "mguHmi": ["ID7", "ID8"],
+  "maxDiskUsage": 104857600,
+  "cpuLimit": 100,
+  "memoryKB": 262144,
+  "requires": { "idrive7-renderd": "2.1.19" },
+  "signals": {
+    "de.bmw.infotainment.vehicle.Vehicle2": {
+      "statusCarSpeed2": "rs"
+    },
+    "org.genivi.am.commandinterface.CommandControl": {
+      "_instances": "1",
+      "_methods": ["connect", "disconnect", "getListMainConnections"],
+      "_optional": "a film's sound on the car's speakers"
+    },
+    "org.genivi.am.routinginterface.RoutingControlObserver": {
+      "_instances": "1",
+      "_methods": ["hookSourceAvailablityStatusChange"],
+      "_optional": "a film's sound on the car's speakers"
+    }
+  },
+  "screens": [
+    {
+      "name": "MAIN",
+      "kind": "canvas",
+      "title": "Movies",
+      "buttons": [
+        ["BTN_OPEN", "Open"],
+        ["BTN_UP", "Previous"],
+        ["BTN_DOWN", "Next"],
+        ["BTN_BACK", "Folder up"],
+        ["BTN_SETTINGS", "Settings"]
+      ]
+    }
+  ],
+  "settings": [
+    {"key": "driving", "label": "While driving", "type": "choice", "default": "picture",
+     "options": [["picture", "Picture and sound (for passengers)"], ["sound", "Sound only (no picture)"], ["pause", "Pause"]]},
+    {"key": "speed", "label": "Playback speed", "type": "choice", "default": "1", "aliases": {"2": "1.5"},
+     "options": [["0.5", "0.5x"], ["1", "1x (normal)"], ["1.5", "1.5x"]]},
+    {"key": "maxRes", "label": "Picture size", "type": "choice", "default": "720",
+     "options": [["480", "Up to 480p (lightest)"], ["720", "Up to 720p"], ["1080", "Up to 1080p"], ["source", "As the film (up to 2048)"]]},
+    {"key": "maxFps", "label": "Frame rate", "type": "choice", "default": "30",
+     "options": [["24", "Up to 24 fps"], ["30", "Up to 30 fps"], ["60", "Up to 60 fps"]]},
+    {"key": "fast", "label": "Faster decoding (lower quality)", "type": "bool", "default": false},
+    {"key": "audioOut", "label": "Sound output", "type": "choice", "default": "auto",
+     "options": [["auto", "Automatic"], ["carlife", "iDrive 7 media channel"], ["media8", "iDrive 8 media channel"], ["default", "ALSA default"], ["off", "Off"]]},
+    {"key": "night", "label": "Even out loud and quiet parts", "type": "bool", "default": false},
+    {"key": "shift", "label": "Lip sync", "type": "choice", "default": "0",
+     "options": [["-300", "Picture 300 ms later"], ["-200", "Picture 200 ms later"], ["-100", "Picture 100 ms later"], ["0", "As decoded"],
+                 ["100", "Picture 100 ms earlier"], ["200", "Picture 200 ms earlier"], ["300", "Picture 300 ms earlier"]]},
+    {"key": "subs", "label": "Subtitles", "type": "choice", "default": "auto",
+     "options": [["auto", "When there are (.srt or default track)"], ["off", "Off (Subtitles button turns them on)"]]},
+    {"key": "resume", "label": "Resume where a film stopped", "type": "bool", "default": true},
+    {"key": "autoNext", "label": "Then play the next film in the folder", "type": "bool", "default": true},
+    {"key": "away", "label": "When the app is left", "type": "choice", "default": "pause",
+     "options": [["pause", "Pause"], ["sound", "Sound plays on"]]},
+    {"key": "volume", "label": "Volume", "type": "number", "default": 100, "hidden": true},
+    {"key": "theme", "label": "Colour theme", "type": "choice", "default": "m_tricolour",
+     "options": [["m_red", "M Red"], ["m_tricolour", "M Tricolour"], ["ice", "Ice White"], ["amber", "Night Amber"]]},
+    {"key": "layout", "label": "Screen layout", "type": "choice", "default": "full",
+     "options": [["full", "Full screen"], ["standard", "Standard"]]},
+    {"key": "renderer", "label": "Renderer", "type": "choice", "default": "auto",
+     "options": [["auto", "GPU 60 fps (default)"], ["software", "Software (no video)"]]}
+  ]
+}

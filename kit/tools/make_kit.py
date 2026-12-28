@@ -31,6 +31,8 @@ RENDERD_FILES = [('js/foreground_gate.js', 'foreground_gate.js'), ('js/hmi_templ
                  ('systemd/mgu-render-hmi.sh', 'mgu-render-hmi.sh'), ('systemd/mgu-render-hmi-guard.sh', 'mgu-render-hmi-guard.sh'),
                  ('LICENSE', 'LICENSE'), ('LICENSE.mgu-renderd', 'LICENSE.mgu-renderd')]
 # files copied next to the apps; text, so always shipped with Unix line endings
+# the Movies app's sound service (deploy-car.sh installs it), in a kit with that app
+SOUND_APP, SOUND_BIN = 'movies', os.path.join(ROOT, 'kit', 'movies-audio', 'mgu-pcm')
 CAR_FILES = [('car/deploy-car.sh', 'deploy-car.sh'), ('mgu-app-install.sh', 'mgu-app-install.sh'),
              ('mainapp-patch.js', 'mainapp-patch.js'), ('car/README.txt', 'README.txt')]
 
@@ -186,6 +188,9 @@ def main():
     gate = rd and os.path.isfile(gate_of(rd))
     if rd: shutil.copyfile(rd, os.path.join(OUT, 'mgu-renderd'))
     if gate: shutil.copyfile(gate_of(rd), os.path.join(OUT, 'mgu-inputgate.so'))
+    sound = SOUND_APP in apps and os.path.isfile(SOUND_BIN)
+    if sound: shutil.copyfile(SOUND_BIN, os.path.join(OUT, 'mgu-pcm'))
+    elif SOUND_APP in apps: print('note: no kit/movies-audio/mgu-pcm - Movies installs without sound')
     if not rd: print('note: no mgu-renderd in the kit - the apps install with software rendering only')
     if rd:
         renderd_files(OUT)
@@ -193,6 +198,7 @@ def main():
 
     names = ['deploy-car.sh', 'mgu-app-install.sh', 'mainapp-patch.js'] + \
             ['apps/' + n for n in sorted(os.listdir(os.path.join(OUT, 'apps')))] + (['mgu-renderd'] if rd else []) + (['mgu-inputgate.so'] if gate else []) + \
+            (['mgu-pcm'] if sound else []) + \
             ([d for _, d in RENDERD_FILES] if rd else [])
     with open(os.path.join(OUT, 'KIT_SUMS'), 'w', encoding='utf-8', newline='\n') as f:
         for n in names: f.write('%s  %s\n' % (md5(os.path.join(OUT, n)), n))
@@ -200,7 +206,7 @@ def main():
     # the archive carries Unix modes (scripts and the renderer executable), also when made on Windows
     def mode(ti):
         ti.uid = ti.gid = 0; ti.uname = ti.gname = 'root'
-        ti.mode = 0o755 if ti.isdir() or ti.name.endswith(('.sh', '/mgu-renderd', '.so')) else 0o644
+        ti.mode = 0o755 if ti.isdir() or ti.name.endswith(('.sh', '/mgu-renderd', '/mgu-pcm', '.so')) else 0o644
         return ti
     # no clock in the gzip header: it holds 32 bits, past 2106 it fails (see build.py gz_header_free)
     with gzip.GzipFile(archive, 'wb', mtime=0) as gz, tarfile.open(fileobj=gz, mode='w') as tf:

@@ -661,6 +661,15 @@ def build(app_id, language='en', preview_only=False):
         elif f.endswith(('.wasm', '.wad')) or f in ('LICENSE', 'NOTICE'):
             # files the app reads as they are (doom: the game as WebAssembly, its data, its licences)
             shutil.copy(os.path.join(adir, f), os.path.join(src, 'javascript', f))
+        elif f == 'bin' and os.path.isdir(os.path.join(adir, f)):
+            # programs the app runs (movies: ffmpeg, ffprobe, mgu-pcm), as they are: the installer leaves them without
+            # the right to run, so the app copies them to its data folder and makes them executable there
+            shutil.copytree(os.path.join(adir, f), os.path.join(src, 'javascript', f))
+            size = sum(os.path.getsize(os.path.join(r, n)) for r, _, ns in os.walk(os.path.join(adir, f)) for n in ns)
+            print('  %s/: %.1f MB of programs' % (f, size / 1e6))
+        elif f == 'fonts' and os.path.isdir(os.path.join(adir, f)):
+            # glyph atlases of the app's own (movies: letters of many languages), read by kit/runtime/fonts.js
+            shutil.copytree(os.path.join(adir, f), os.path.join(src, 'javascript', f))
         elif os.path.isdir(os.path.join(adir, f)):
             # data folders go along as one compressed file, read with kit/runtime/pack.js
             # (e.g. dtc_scanner/dtc_db, the fault text database -> dtc_db.pack)

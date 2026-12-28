@@ -136,7 +136,9 @@ exactly at every size.
   1 ms a frame; test the frame rate on the car.
 - Signals come at 20 Hz without the car's timing or gaps, and nothing answers diagnostics (UDS)
   or other SOME/IP calls: Fault Scanner and eDrive's live values show their no-answer states.
-- No video frames, and no apps that use mgu-render's display bridge (DBR1).
+- Video (`ctx.video`, the Movies app) is shown at up to 25 frames a second, every second pixel of a frame
+  wider than 960: `emu.js` reads the app's frame file and sends the newest frame to the page, where the
+  draw engine reads it as on the car. There is no sound. No apps that use mgu-render's display bridge (DBR1).
 - A large app such as Doom takes a few seconds to build after a save.
 
 ## Files
@@ -150,7 +152,7 @@ exactly at every size.
 | `kit/emu/wasm/` | its source and `build.sh`, see [its README](../kit/emu/wasm/README.md) |
 
 After a change to `kit/renderd/src/gfx.c`, `dialect.c` or `proto.h`, rebuild the WebAssembly
-module with `kit/emu/wasm/build.sh` (Docker; the same input gives the same bytes).
+module with `kit/emu/wasm/build.sh` (Docker or Podman; the same input gives the same bytes).
 `kit/emu/web/gfx/gfx-test.html` compares its frames with `mgu-renderd --replay`.
 
 The draw engine's build (`kit/emu/wasm`, `kit/emu/web/gfx`) is GPL-3.0-or-later, as

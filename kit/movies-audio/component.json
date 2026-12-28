@@ -1,0 +1,25 @@
+{
+  "id": "movies-audio",
+  "kind": "tool",
+  "version": "1.0.2",
+  "title": "Movies sound",
+  "description": "Lets the Movies app play a film's sound on the car's speakers: a small service (mgu-pcm) with the right to the car's audio",
+  "mguHmi": ["ID7", "ID8"],
+  "optional": true,
+  "uninstallable": true,
+  "requires": { "mgu-deploy": "0.6.1" },
+  "files": [
+    { "path": "mgu-pcm", "mode": "0755" },
+    { "path": "README.md", "mode": "0644" }
+  ],
+  "units": [
+    { "name": "movies-audio.service" }
+  ],
+  "enable": [
+    { "unit": "movies-audio.service", "target": "oapcontroller.service" }
+  ],
+  "dropins": [],
+  "recmgr": [],
+  "restart": ["movies-audio.service"],
+  "keepRunning": true
+}
